@@ -132,8 +132,18 @@ const wide = s => /[^\x00-\x7F]/.test(s);
 function list() {
   return D.questions.filter(q =>
     (S.ch === 'all' || String(q.ch) === S.ch) &&
-    (!S.onlyWrong || (prog[q.id] && prog[q.id].ok === false)) &&
-    (!S.onlyNew || !prog[q.id]));
+    pass1(q));
+}
+
+// まちがえた問題・まだ解いていない問題のしぼりこみ。
+// 両方にチェックを入れると、どちらかに当てはまる問題（＝まだ正解していない問題）を出す。
+function pass1(q) {
+  const wrong = prog[q.id] && prog[q.id].ok === false;
+  const isNew = !prog[q.id];
+  if (S.onlyWrong && S.onlyNew) return wrong || isNew;
+  if (S.onlyWrong) return wrong;
+  if (S.onlyNew) return isNew;
+  return true;
 }
 
 function renderScore() {
@@ -152,7 +162,7 @@ function renderQuiz() {
   const q = L[S.idx];
   const card = $('qcard');
   if (!q) {
-    card.innerHTML = '<div class="empty">この条件の問題はありません。' + (S.onlyWrong ? 'まちがえた問題はもうありません。' : '') + '</div>';
+    card.innerHTML = '<div class="empty">この条件の問題はありません。' + (S.onlyWrong && S.onlyNew ? 'この範囲は全部正解しています。' : S.onlyWrong ? 'まちがえた問題はもうありません。' : S.onlyNew ? 'この範囲はすべて解き終えています。' : '') + '</div>';
     return;
   }
   let body = '';
@@ -303,8 +313,8 @@ function start(saved) {
   $('chapSel').value = S.ch; $('onlyWrong').checked = S.onlyWrong; $('onlyNew').checked = S.onlyNew;
   $('fileSel').value = S.file; $('hideModel').checked = S.hide;
   $('chapSel').onchange = e => { S.ch = e.target.value; S.idx = 0; renderQuiz(); };
-  $('onlyWrong').onchange = e => { S.onlyWrong = e.target.checked; if (S.onlyWrong) { S.onlyNew = false; $('onlyNew').checked = false; } S.idx = 0; renderQuiz(); };
-  $('onlyNew').onchange = e => { S.onlyNew = e.target.checked; if (S.onlyNew) { S.onlyWrong = false; $('onlyWrong').checked = false; } S.idx = 0; renderQuiz(); };
+  $('onlyWrong').onchange = e => { S.onlyWrong = e.target.checked; S.idx = 0; renderQuiz(); };
+  $('onlyNew').onchange = e => { S.onlyNew = e.target.checked; S.idx = 0; renderQuiz(); };
   $('fileSel').onchange = e => { S.file = e.target.value; S.line = 0; renderCopy(); };
   $('hideModel').onchange = e => { S.hide = e.target.checked; renderCopy(); };
   $('tabQuiz').onclick = () => setMode('quiz');
